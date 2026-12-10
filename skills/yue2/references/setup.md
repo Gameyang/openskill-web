@@ -58,7 +58,7 @@ node scripts/yue2.mjs status
 
 On a fresh device, `node scripts/yue2.mjs setup --verify` installs the pinned audio.cpp v0.9.8 runtime and Q4_0 model with F16 VAE, about 3 GB of downloads. On an existing installation, the same command verifies the current selection. Use the command that matches the user's plan.
 
-`setup --verify` checks downloaded file sizes and hashes, identifies a supported accelerator, and generates a four-second WAV. Check `verification.wav`, `verification.durationSeconds`, and the subsequent `status` before starting the user's track. Check a representative short render if the recommendation depends on measured quality or speed. On interruption, rerun the same setup command to reuse completed, verified downloads. Setup records a changed selection after generation succeeds.
+`setup --verify` checks downloaded file sizes and hashes, identifies a supported accelerator, and generates a four-second WAV using `cot=full`. Check `verification.wav`, `verification.durationSeconds`, and the subsequent `status` before starting the user's track. Check a representative short render if the recommendation depends on measured quality or speed. On interruption, rerun the same setup command to reuse completed, verified downloads. Setup records a changed selection after generation succeeds.
 
 The default data directory is `%LOCALAPPDATA%\OpenSkill\YuE2` on Windows and `~/Library/Application Support/OpenSkill/YuE2` on macOS. Set `OPENSKILL_YUE2_HOME` to the same user-owned directory for inspection, installation, and generation if the user chooses a different location. It holds downloads, models, runtime files, presets, and per-run outputs. After setup, `status` and `generate` can run offline.
 
@@ -72,7 +72,7 @@ If the balanced profile hits an allocation error, the CLI retries once with the 
 
 | Target | Verification |
 | --- | --- |
-| Windows 11 x64, Node.js 24.12.0, Radeon RX 6800 XT | `setup --verify` from a standalone copy downloaded and verified audio.cpp v0.9.8 with Vulkan and Q4_0/F16, produced a 3.999-second WAV, and returned `ready: true`. Repeat setup reused the verified files. The sample request and its preset produced separate 11.999-second WAVs with matching SHA-256 digests. |
+| Windows 11 x64, Node.js 24.12.0, Radeon RX 6800 XT | With audio.cpp v0.9.8, Vulkan, and Q4_0/F16, a fresh `setup --verify` using `cot=full` produced a 3.999-second WAV in 104.7 seconds. The sample request and its preset produced separate 11.999-second WAVs with matching SHA-256 digests. Earlier `cot=off` tests verified the same durations and reuse of downloaded files on repeat setup. |
 | Apple Silicon macOS | Verified the v0.9.8 Metal archive's SHA-256 and the arm64 CLI inside it. Installation and generation on Apple Silicon hardware are pending. |
 
 Codex CLI 0.172.0 discovered the copied skill under `.agents/skills/yue2`.

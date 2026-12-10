@@ -15,15 +15,18 @@ const usage = `Usage:
   node scripts/yue2.mjs generate --preset <name> [--out <new-directory>] [--profile auto|low-memory]`;
 
 const tuningPath = join(home, 'low-memory-device.json');
+const defaultCot = 'full';
 
 async function readRequest(path) {
   const request = JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''));
   if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('Request must be a JSON object');
   for (const key of Object.keys(request)) {
-    if (!['style', 'lyrics', 'seed', 'seconds'].includes(key)) throw new Error(`Unknown request field: ${key}`);
+    if (!['style', 'lyrics', 'seed', 'seconds', 'cot'].includes(key)) throw new Error(`Unknown request field: ${key}`);
   }
   if (typeof request.style !== 'string' || !request.style.trim()) throw new Error('Request needs a nonempty style');
   if (request.lyrics !== undefined && typeof request.lyrics !== 'string') throw new Error('lyrics must be a string');
+  const cot = request.cot === undefined ? defaultCot : request.cot;
+  if (!['full', 'melody', 'off'].includes(cot)) throw new Error('cot must be full, melody, or off');
   const seed = request.seed === undefined ? randomInt(2 ** 31) : request.seed;
   if (!Number.isSafeInteger(seed) || seed < 0) throw new Error('seed must be a nonnegative safe integer');
   if (request.seconds !== undefined) {
@@ -32,7 +35,7 @@ async function readRequest(path) {
       throw new Error('seconds must be a positive number covering at least one 25 Hz codec frame');
     }
   }
-  return { style: request.style.trim(), lyrics: request.lyrics?.trim() || '[Instrumental]', seed,
+  return { style: request.style.trim(), lyrics: request.lyrics?.trim() || '[Instrumental]', cot, seed,
     ...(request.seconds === undefined ? {} : { seconds: request.seconds }) };
 }
 
@@ -133,7 +136,7 @@ async function render(state, request, options = {}) {
     '--session-option', `yue2.model_gguf=${state.modelName}`,
     '--session-option', `yue2.vae_gguf=${state.model.vaeName}`,
     '--lyrics', request.lyrics, '--request-option', `style=${request.style}`,
-    '--request-option', 'cot=off', '--seed', String(request.seed), '--out', wav,
+    '--request-option', `cot=${request.cot}`, '--seed', String(request.seed), '--out', wav,
   ];
   if (request.seconds !== undefined) {
     const tokens = Math.round(request.seconds * 25);
@@ -142,7 +145,7 @@ async function render(state, request, options = {}) {
   }
   let settings = await chooseOptimization(state, options.profile);
   const attempt = () => {
-    console.error(`Generating with ${state.backend}, ${settings.profile}. Output directory: ${output}`);
+    console.error(`Generating with ${state.backend}, ${settings.profile}, cot=${request.cot}. Output directory: ${output}`);
     return run(state.executable, [...args, ...optimizationArgs(settings)], { cwd: dirname(state.executable) });
   };
   const started = performance.now();
@@ -165,7 +168,7 @@ async function render(state, request, options = {}) {
     throw error;
   }
   const result = {
-    wav, durationSeconds: await waveDuration(wav), seed: request.seed, request: requestPath,
+    wav, durationSeconds: await waveDuration(wav), cot: request.cot, seed: request.seed, request: requestPath,
     generationSeconds: (performance.now() - started) / 1000, optimization: settings, retriedForMemory,
     runtimeVersion: state.runtimeVersion, modelRevision: state.modelRevision,
     modelVariant: state.modelVariant, modelName: state.modelName, backend: state.backend,
@@ -237,7 +240,7 @@ async function setup(options) {
   const state = await installModel({ runtime, model }, previous);
   const verification = changed || options.verify ? await render(state, {
     style: 'Instrumental game theme, soft plucked strings and light hand drum',
-    lyrics: '[Instrumental]', seed: 42, seconds: 4,
+    lyrics: '[Instrumental]', cot: defaultCot, seed: 42, seconds: 4,
   }) : null;
   if (changed || (explicitModel && verification)) await activateModel({ runtime, model });
   return { ...state, evaluatedRevision, selectionReason,
