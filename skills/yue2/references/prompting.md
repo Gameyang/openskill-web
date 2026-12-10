@@ -9,6 +9,8 @@ Use this reference to turn a musical brief into a request for `scripts/yue2.mjs`
 - For an instrumental, omit `lyrics` and describe the lead instrument and arrangement in `style`. The wrapper supplies `[Instrumental]` for missing or blank lyrics. Audition a preview to check for vocalization and confirm how the ending sounds if the track is intended for a loop.
 - Treat BPM, key, meter, section changes, and production details in `style` as musical cues. For exact timings or loop points, inspect the rendered audio before using it in the project.
 
+For writing original lyrics, fitting words to a melody, or checking language-specific pronunciation, use [Songwriting and vocal diction](songwriting.md).
+
 ## Request JSON
 
 Save a UTF-8 JSON object. The wrapper accepts these four fields.
